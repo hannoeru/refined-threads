@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim()
 const store = join(root, 'store/chrome')
@@ -10,11 +10,22 @@ const hashFile = join(store, 'sources.json')
 const read = path => readFileSync(join(root, path))
 
 const LOCALES = ['en', 'zh_TW']
+
+const featureIds = readdirSync(join(root, 'src/features')).filter(id => existsSync(join(root, 'src/features', id, 'index.ts'))).sort()
+const FEATURE_FILES = featureIds
+  .flatMap(id => readdirSync(join(root, 'src/features', id), { recursive: true, withFileTypes: true }))
+  .filter(entry => entry.isFile() && !entry.name.startsWith('.'))
+  .map(entry => relative(root, join(entry.parentPath, entry.name)))
+  .filter(path => !path.includes('/__tests__/'))
+  .sort()
+const FEATURE_PAGE = FEATURE_FILES.filter(path => !path.endsWith('/Settings.vue') && !path.includes('/settings/'))
+const FEATURE_LIST = FEATURE_FILES.filter(path => /^src\/features\/[^/]+\/(?:index\.ts|Settings\.vue)$/.test(path))
+
 const SPAM = ['src/features/spam-filter/Settings.vue', 'entrypoints/options/App.vue', 'src/ui/base.css', 'src/ui/components/Toggle.vue']
 const MOCK = ['store/chrome/src/i18n.js']
 const PER_LOCALE = {
-  '0-feed.png': { size: [1280, 800], sources: [...MOCK, 'store/chrome/src/feed-shot.html', 'src/features/spam-filter/view.ts', 'src/features/account-info/index.ts', 'src/features/keyboard-navigation/index.ts'] },
-  '1-features.png': { size: [1280, 800], sources: ['entrypoints/options/App.vue', 'src/ui/base.css', 'src/ui/components/Toggle.vue', 'src/features/registry.ts'] },
+  '0-feed.png': { size: [1280, 800], sources: [...MOCK, 'store/chrome/src/feed-shot.html', ...FEATURE_PAGE] },
+  '1-features.png': { size: [1280, 800], sources: ['entrypoints/options/App.vue', 'src/ui/base.css', 'src/ui/components/Toggle.vue', 'src/features/registry.ts', 'src/features/settings-pages.ts', ...FEATURE_LIST] },
   '2-protection.png': { size: [1280, 800], sources: [...SPAM, 'src/features/spam-filter/settings/Protection.vue', 'src/ui/components/LevelPicker.vue', 'src/ui/components/EffectPicker.vue'] },
   '3-lists.png': { size: [1280, 800], sources: [...SPAM, 'src/features/spam-filter/settings/Lists.vue', 'src/ui/components/ChipInput.vue'] },
   '4-welcome.png': { size: [1280, 800], sources: ['entrypoints/welcome/App.vue', 'src/ui/base.css', 'src/ui/components/LevelPicker.vue'] },
@@ -61,11 +72,10 @@ for (const [name, messages] of [['en', en], ['zh_TW', zh]]) {
 
 const listing = readFileSync(join(store, 'listing.md'), 'utf8')
 const section = heading => listing.split(heading)[1]?.split('```')[1] ?? ''
-const features = execFileSync('git', ['ls-files', 'src/features/*/index.ts'], { cwd: root, encoding: 'utf8' }).trim().split('\n').map(path => path.split('/')[2].replaceAll('-', '_'))
 for (const [heading, messages] of [['### Description (English)', en], ['### Description (Traditional Chinese)', zh]]) {
   const text = section(heading).toLowerCase()
-  for (const id of features) {
-    const name = messages[`feature_${id}_name`]?.message
+  for (const id of featureIds) {
+    const name = messages[`feature_${id.replaceAll('-', '_')}_name`]?.message
     if (name && !text.includes(name.toLowerCase()))
       problems.push(`listing.md ${heading.slice(4)}: feature "${name}" is not named`)
   }
