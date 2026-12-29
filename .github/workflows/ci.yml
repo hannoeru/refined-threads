@@ -40,6 +40,9 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Store listing
+        run: pnpm check:store
+
       - name: Build for Chrome and Edge
         run: pnpm build
 

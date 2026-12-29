@@ -23,7 +23,7 @@ The listing is **truthful**: every image and sentence shows behaviour the curren
 
 3. **Render the stale images.** Follow [capture.md](capture.md) for each image that the check marks stale or missing, and for any image whose content step 2 changed. Look at every new image before you go on. Done when each new image shows the current UI, at the right size, with no other users' content.
 
-4. **Record and check.** Run `node .agents/skills/store-listing/bin/check.mjs --update`, then run `pnpm check`. Done when both exit with code 0.
+4. **Record and check.** Run `node .agents/skills/store-listing/bin/check.mjs --update`, then run `pnpm check`. `pnpm check` runs the read-only listing check. Done when both exit with code 0.
 
 5. **Commit.** Use `docs: update the Chrome Web Store listing`, and list in the body what changed and which images were rendered again. Done when the commit is pushed and CI passes.
 
