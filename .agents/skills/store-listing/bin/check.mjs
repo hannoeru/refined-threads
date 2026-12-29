@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim()
@@ -10,11 +10,42 @@ const hashFile = join(store, 'sources.json')
 const read = path => readFileSync(join(root, path))
 
 const LOCALES = ['en', 'zh_TW']
+const SKIP_FEATURE_DIRS = new Set(['__tests__', 'services'])
+// Features that never appear in a store image. Empty today; add an id here instead of leaving it unlisted.
+const FEATURES_WITHOUT_STORE_IMAGES = new Set()
+
+const featureIds = readdirSync(join(root, 'src/features'), { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && !entry.name.startsWith('_') && !SKIP_FEATURE_DIRS.has(entry.name) && existsSync(join(root, 'src/features', entry.name, 'index.ts')))
+  .map(entry => entry.name)
+  .sort()
+
+function featureFiles(id) {
+  const files = []
+  const walk = (rel) => {
+    for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
+      const path = `${rel}/${entry.name}`
+      if (entry.isDirectory()) {
+        if (entry.name !== '__tests__')
+          walk(path)
+      }
+      else if (/\.(?:ts|vue)$/.test(entry.name)) {
+        files.push(path)
+      }
+    }
+  }
+  walk(`src/features/${id}`)
+  return files.sort()
+}
+
+const FEATURE_FILES = Object.fromEntries(featureIds.map(id => [id, featureFiles(id)]))
+const FEATURE_SETTINGS = featureIds.flatMap(id => FEATURE_FILES[id])
+const FEATURE_PAGE = featureIds.flatMap(id => FEATURE_FILES[id].filter(path => !path.endsWith('/Settings.vue') && !path.includes('/settings/')))
+
 const SPAM = ['src/features/spam-filter/Settings.vue', 'entrypoints/options/App.vue', 'src/ui/base.css', 'src/ui/components/Toggle.vue']
 const MOCK = ['store/chrome/src/i18n.js']
 const PER_LOCALE = {
-  '0-feed.png': { size: [1280, 800], sources: [...MOCK, 'store/chrome/src/feed-shot.html', 'src/features/spam-filter/view.ts', 'src/features/account-info/index.ts', 'src/features/keyboard-navigation/index.ts'] },
-  '1-features.png': { size: [1280, 800], sources: ['entrypoints/options/App.vue', 'src/ui/base.css', 'src/ui/components/Toggle.vue', 'src/features/registry.ts'] },
+  '0-feed.png': { size: [1280, 800], sources: [...MOCK, 'store/chrome/src/feed-shot.html', ...FEATURE_PAGE] },
+  '1-features.png': { size: [1280, 800], sources: ['entrypoints/options/App.vue', 'src/ui/base.css', 'src/ui/components/Toggle.vue', 'src/features/registry.ts', 'src/features/settings-pages.ts', ...FEATURE_SETTINGS] },
   '2-protection.png': { size: [1280, 800], sources: [...SPAM, 'src/features/spam-filter/settings/Protection.vue', 'src/ui/components/LevelPicker.vue', 'src/ui/components/EffectPicker.vue'] },
   '3-lists.png': { size: [1280, 800], sources: [...SPAM, 'src/features/spam-filter/settings/Lists.vue', 'src/ui/components/ChipInput.vue'] },
   '4-welcome.png': { size: [1280, 800], sources: ['entrypoints/welcome/App.vue', 'src/ui/base.css', 'src/ui/components/LevelPicker.vue'] },
@@ -61,11 +92,18 @@ for (const [name, messages] of [['en', en], ['zh_TW', zh]]) {
 
 const listing = readFileSync(join(store, 'listing.md'), 'utf8')
 const section = heading => listing.split(heading)[1]?.split('```')[1] ?? ''
-const features = execFileSync('git', ['ls-files', 'src/features/*/index.ts'], { cwd: root, encoding: 'utf8' }).trim().split('\n').map(path => path.split('/')[2].replaceAll('-', '_'))
+const sourced = new Set(Object.values(IMAGES).flatMap(image => image.sources))
+for (const id of featureIds) {
+  if (FEATURES_WITHOUT_STORE_IMAGES.has(id))
+    continue
+  if (![...sourced].some(path => path.startsWith(`src/features/${id}/`)))
+    problems.push(`feature "${id}" is not a source of any store image; add its files to an image in bin/check.mjs, or add "${id}" to FEATURES_WITHOUT_STORE_IMAGES`)
+}
 for (const [heading, messages] of [['### Description (English)', en], ['### Description (Traditional Chinese)', zh]]) {
   const text = section(heading).toLowerCase()
-  for (const id of features) {
-    const name = messages[`feature_${id}_name`]?.message
+  for (const id of featureIds) {
+    const key = id.replaceAll('-', '_')
+    const name = messages[`feature_${key}_name`]?.message
     if (name && !text.includes(name.toLowerCase()))
       problems.push(`listing.md ${heading.slice(4)}: feature "${name}" is not named`)
   }
