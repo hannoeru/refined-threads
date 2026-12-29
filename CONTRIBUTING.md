@@ -113,6 +113,8 @@ If you cannot write Traditional Chinese, copy the English text and say so in the
 
 Add `docs/features/<id>.md`. Start it with the same header line as the other pages, for example `**ID** \`my-feature\` · **Off by default** · **Code** [...]`. Then say what changes on Threads, list each option with its default, and say what the feature reads or sends. Add one line for the feature to the Features list in `README.md`.
 
+The store listing must match the feature too. Name the feature in both descriptions in `store/chrome/listing.md`, and follow `.agents/skills/store-listing/SKILL.md` to update the screenshots that changed. `pnpm check` fails when a description does not name the feature, or when a screenshot is older than the files it shows.
+
 ## 7. Test
 
 Write tests that show what the user sees. `src/features/__tests__/features.test.ts` shows how to run a feature on a small fake Threads page with `postContainer()` from `src/testing/feature.ts`.
@@ -124,7 +126,7 @@ pnpm lint:fix
 pnpm check
 ```
 
-`pnpm check` runs lint, the typecheck, the tests, and both builds, the same as CI.
+`pnpm check` runs lint, the typecheck, the tests, the store listing check, and both builds, the same as CI.
 
 CI also loads the built extension in headless Chrome and Firefox, opens a small fake Threads page, and checks that the spam filter folds a spam post (`e2e/extension.e2e.test.ts`). To run it on your computer after `pnpm check`:
 

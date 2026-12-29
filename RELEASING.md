@@ -17,7 +17,7 @@ gh workflow run stores.yml -f tag=v<version> -f store=chrome -f dry-run=false
 
 Nothing goes to a store until a person approves its job. Each store rejects a version that is not higher than its current one. A store's job skips itself until that store is set up, so you can add the stores one at a time.
 
-Before a store release, run `node .agents/skills/store-listing/bin/check.mjs`. If it reports a problem, update the listing with the `store-listing` skill.
+`pnpm check` runs `node .agents/skills/store-listing/bin/check.mjs`. If it reports a problem, update the listing with the `store-listing` skill before you release.
 
 ## Turn on a store
 

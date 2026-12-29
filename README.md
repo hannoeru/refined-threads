@@ -86,7 +86,7 @@ You need Node 24 and pnpm 12. `corepack enable` installs the pnpm version in `pa
 pnpm install
 pnpm dev            # Chrome with hot reload
 pnpm dev:firefox    # Firefox with hot reload
-pnpm check          # lint, typecheck, tests, Chrome build, Firefox build
+pnpm check          # lint, typecheck, tests, store listing, Chrome build, Firefox build
 ```
 
 `package.json` lists the other scripts. To load a build by hand, load `.output/chrome-mv3` as an unpacked extension, or `.output/firefox-mv3/manifest.json` as a temporary add-on in Firefox.
