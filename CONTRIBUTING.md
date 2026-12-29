@@ -124,7 +124,7 @@ pnpm lint:fix
 pnpm check
 ```
 
-`pnpm check` runs lint, the typecheck, the tests, and both builds, the same as CI.
+`pnpm check` runs lint, the typecheck, the tests, the store listing check, and both builds, the same as CI.
 
 CI also loads the built extension in headless Chrome and Firefox, opens a small fake Threads page, and checks that the spam filter folds a spam post (`e2e/extension.e2e.test.ts`). To run it on your computer after `pnpm check`:
 
