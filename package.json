@@ -48,9 +48,9 @@
     "eslint-plugin-sonarjs": "4.2.3",
     "happy-dom": "21.0.4",
     "puppeteer": "25.17.0",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "typescript": "6.0.3",
-    "vitest": "5.1.0",
+    "vitest": "5.1.2",
     "vue-tsc": "3.4.4",
     "wxt": "0.21.5"
   }
