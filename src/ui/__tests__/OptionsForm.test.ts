@@ -37,7 +37,7 @@ describe('optionsForm', () => {
     createVaporApp(OptionsForm, {
       feature: () => feature,
       values: () => ({ flag: false, mode: 'a', size: 2 }),
-      onChange: () => (key: string, value: unknown) => changes.push([key, value]),
+      onChange: (key: string, value: unknown) => changes.push([key, value]),
     }).mount('#app')
     const checkbox = document.querySelector<HTMLInputElement>('input[type=checkbox]')!
     checkbox.click()
